@@ -183,6 +183,7 @@ public static class Program
     public static void Main()
     {
         Console.Title = Title;
+        Console.Clear();
         Console.ForegroundColor = ConsoleColor.Magenta;
         Console.WriteLine("~~~~~~~~Welcome~~~~~~~~");
         Console.ResetColor();
@@ -208,7 +209,7 @@ public static class Program
 
                         Book? newBook = AddBook(new(){ Title = Input! });
                         if (newBook is null) PrintError("Can not add more than 5 books", true);
-                        else PrintSuccess($"New Book: {newBook} Added Successfully", true);
+                        else PrintSuccess($"New Book: {newBook.Title} Added Successfully", true);
 
                         break;
                     case 2:
@@ -235,19 +236,21 @@ public static class Program
                     case 4:
                         PrintTitle("Borrow a Book");
                         PrintInstruction("Enter a Book's Name to Borrow");
+                        PrintBooks();
                         ReadNonNullInput();
 
                         Book? borrowedBook = BorrowBook(Input!);
-                        if (borrowedBook is not null) PrintSuccess($"Book {Input} Borrowed Successfully", true);
+                        if (borrowedBook is not null) PrintSuccess($"Book {borrowedBook.Title} Borrowed Successfully", true);
 
                         break;
                     case 5:
                         PrintTitle("Check-In a Book");
                         PrintInstruction("Enter a Book Name to Check-In");
+                        PrintBooks();
                         ReadNonNullInput();
 
                         Book? checkedInBook = CheckInBook(Input!);
-                        if (checkedInBook is not null) PrintSuccess($"Book: {Input} Checked-In Successfully");
+                        if (checkedInBook is not null) PrintSuccess($"Book: {checkedInBook.Title} Checked-In Successfully", true);
 
                         break;
                     case 6: Console.Clear(); PrintBooks(); break;
