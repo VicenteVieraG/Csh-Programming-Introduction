@@ -5,22 +5,84 @@ using System.Collections.Generic;
 public static class Program
 {
     private static readonly string Title = "Library Management System";
-    private static readonly ushort MaxBooks = 2;
+    private static readonly ushort MaxLibraryBooksLimit = 5;
+    private static ushort BorrowedBooks;
     private static bool Exit = false;
     private static string? Input;
-    private static Dictionary<string, string> Library = [];
-    private static string? AddBook(string book)
+    private class Book
+    {
+        internal required string Title { get; init; }
+        internal bool Borrowed = false;
+
+        internal void Deconstruct(out string title, out bool borrowed) =>
+            (title, borrowed) = (Title, Borrowed);
+    };
+    private static Dictionary<string, Book> Library = [];
+    private static Book? AddBook(Book newBook)
     {
         if (IsLibraryFull()) return null;
 
-        Library.Add(book, book);
+        Library.Add(newBook.Title, newBook);
+        return newBook;
+    }
+    private static string? RemoveBook(string title) {
+        if (Library.TryGetValue(title, out var book))
+        {
+            if (book.Borrowed is not true)
+            {
+                if (Library.Remove(title)) return title;
+                else PrintError($"Error Removing Book: {title}", true);
+
+                return null;
+            }
+            else
+            {
+                PrintError($"The Book: {title} is Borrowed In These Moments", true);
+                return null;
+            }
+        }
+        else
+        {
+            PrintError($"The Book: {title} Does Not Exist", true);
+            return null;
+        }
+    }
+    private static void PrintBooks()
+    {
+        Console.ForegroundColor = ConsoleColor.Cyan;
+        foreach (var (_, (book, status)) in Library)
+            Console.WriteLine($"- [{book}]: {(status ? "Borrowed" : "Available")}");
+        Console.ResetColor();
+
+        return;
+    }
+    private static Book? SearchBook(Book book)
+    {
         return book;
     }
-    private static bool IsLibraryFull() => Library.Count >= MaxBooks;
+    private static Book? BorrowBook(Book book)
+    {
+        return book;
+    }
+    private static Book? CheckInBook(Book book)
+    {
+        return book;
+    }
+    private static bool IsLibraryFull() => Library.Count >= MaxLibraryBooksLimit;
     private static bool InputValidation()
     {
         if (string.IsNullOrEmpty(Input) || string.IsNullOrWhiteSpace(Input)) return false;
         else return true;
+    }
+    private static void ReadNonNullInput() {
+        Input = Console.ReadLine();
+        while (InputValidation() is not true)
+        {
+            PrintError("Write a Non-Empty Book's Title");
+            Input = Console.ReadLine();
+        }
+
+        return;
     }
     private static void PrintMenu()
     {
@@ -30,12 +92,27 @@ public static class Program
 
         Console.WriteLine("- [1]: Add a Book");
         Console.WriteLine("- [2]: Remove a Book");
-        Console.WriteLine("- [3]: List Available Books");
-        Console.WriteLine("- [4]: Find a Book");
-        Console.WriteLine("- [5]: Borrow a Book");
-        Console.WriteLine("- [6]: Check-In a Borrowed Book");
+        Console.WriteLine("- [3]: Find a Book");
+        Console.WriteLine("- [4]: Borrow a Book");
+        Console.WriteLine("- [5]: Check-In a Borrowed Book");
+        Console.WriteLine("- [6]: List Available Books");
         Console.WriteLine("- [7]: Exit");
         Console.ResetColor();
+
+        return;
+    }
+    private static void PrintSuccess(string message)
+    {
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine("==========" + message + "==========");
+        Console.ResetColor();
+
+        return;
+    }
+    private static void PrintSuccess(string message, bool clearScreen)
+    {
+        if (clearScreen is true) Console.Clear();
+        PrintSuccess(message);
 
         return;
     }
@@ -94,25 +171,28 @@ public static class Program
                 {
                     case 1:
                         PrintTitle("Add a Book");
-                        PrintInstruction("Type the Book's Name");
+                        PrintInstruction("Type a Book's Title");
+                        ReadNonNullInput();
 
-                        Input = Console.ReadLine();
-                        while (InputValidation() is not true)
-                        {
-                            PrintError("Write a Non-Empty Book's Name");
-                            Input = Console.ReadLine();
-                        }
-
-                        string? newBook = AddBook(Input!);
+                        Book? newBook = AddBook(new(){ Title = Input! });
                         if (newBook is null) PrintError("Can not add more than 5 books", true);
-                        else PrintTitle($"New Book: {newBook} Added Successfully");
+                        else PrintSuccess($"New Book: {newBook} Added Successfully", true);
 
                         break;
-                    case 2: break;
+                    case 2:
+                        PrintTitle("Delete Book");
+                        PrintInstruction("Select a Book's Title to Delete");
+                        PrintBooks();
+                        ReadNonNullInput();
+
+                        string? removedBook = RemoveBook(Input!);
+                        if (removedBook is not null) PrintSuccess($"Book: {removedBook} Removed Successfully");
+
+                        break;
                     case 3: break;
                     case 4: break;
                     case 5: break;
-                    case 6: break;
+                    case 6: Console.Clear(); PrintBooks(); break;
                     case 7: Exit = true; break;
                     default: PrintError("Select a Valid Menu Option", true); break;
                 }
