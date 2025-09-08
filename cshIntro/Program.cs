@@ -6,6 +6,7 @@ public static class Program
 {
     private static readonly string Title = "Library Management System";
     private static readonly ushort MaxLibraryBooksLimit = 5;
+    private static readonly ushort MaxBorrowedBooksLimit = 3;
     private static ushort BorrowedBooks;
     private static bool Exit = false;
     private static string? Input;
@@ -26,26 +27,22 @@ public static class Program
         return newBook;
     }
     private static string? RemoveBook(string title) {
-        if (Library.TryGetValue(title, out var book))
-        {
-            if (book.Borrowed is not true)
-            {
-                if (Library.Remove(title)) return title;
-                else PrintError($"Error Removing Book: {title}", true);
-
-                return null;
-            }
-            else
-            {
-                PrintError($"The Book: {title} is Borrowed In These Moments", true);
-                return null;
-            }
-        }
-        else
+        if (Library.TryGetValue(title, out var book) is not true)
         {
             PrintError($"The Book: {title} Does Not Exist", true);
             return null;
         }
+        else if (book.Borrowed is true)
+        {
+            PrintError($"The Book: {title} is Borrowed In These Moments", true);
+            return null;
+        }
+        else if (Library.Remove(title) is not true)
+        {
+            PrintError($"Error Removing Book: {title}", true);
+            return null;
+        }
+        else return title;
     }
     private static void PrintBooks()
     {
@@ -56,17 +53,52 @@ public static class Program
 
         return;
     }
-    private static Book? SearchBook(Book book)
+    private static Book? SearchBook(string title) =>
+        Library.TryGetValue(title, out var book) ? book : null;
+    private static Book? BorrowBook(string title)
     {
-        return book;
+        if (Library.TryGetValue(title, out var book) is not true)
+        {
+            PrintError($"The Book: {title} Does Not Exist", true);
+            return null;
+        }
+        else if (book.Borrowed is true)
+        {
+            PrintError($"The Book: {title} Is Already Borrowed", true);
+            return null;
+        }
+        else if (BorrowedBooks >= MaxBorrowedBooksLimit)
+        {
+            PrintError("You Have Reached the Maximun Amount of Borrowed Books", true);
+            return null;
+        }
+        else
+        {
+            book.Borrowed = true;
+            BorrowedBooks++;
+
+            return book;
+        }
     }
-    private static Book? BorrowBook(Book book)
+    private static Book? CheckInBook(string title)
     {
-        return book;
-    }
-    private static Book? CheckInBook(Book book)
-    {
-        return book;
+        if (Library.TryGetValue(title, out var book) is not true)
+        {
+            PrintError($"The Book: {title} Does Not Exist", true);
+            return null;
+        }
+        else if (book.Borrowed is not true)
+        {
+            PrintError($"The Book: Is Not Borrowed", true);
+            return null;
+        }
+        else
+        {
+            book.Borrowed = false;
+            BorrowedBooks--;
+
+            return book;
+        }
     }
     private static bool IsLibraryFull() => Library.Count >= MaxLibraryBooksLimit;
     private static bool InputValidation()
@@ -189,9 +221,35 @@ public static class Program
                         if (removedBook is not null) PrintSuccess($"Book: {removedBook} Removed Successfully");
 
                         break;
-                    case 3: break;
-                    case 4: break;
-                    case 5: break;
+                    case 3:
+                        PrintTitle("Find a Book");
+                        PrintInstruction("Type a Book's Title to Search");
+                        ReadNonNullInput();
+
+                        Book? fetchedBook = SearchBook(Input!);
+                        if (fetchedBook is not null)
+                            PrintSuccess($"Book {fetchedBook.Title} Is {(fetchedBook.Borrowed is not true ? "Available" : "Not Available")}", true);
+                        else PrintError($"Book {Input} Does Not Exist", true);
+
+                        break;
+                    case 4:
+                        PrintTitle("Borrow a Book");
+                        PrintInstruction("Enter a Book's Name to Borrow");
+                        ReadNonNullInput();
+
+                        Book? borrowedBook = BorrowBook(Input!);
+                        if (borrowedBook is not null) PrintSuccess($"Book {Input} Borrowed Successfully", true);
+
+                        break;
+                    case 5:
+                        PrintTitle("Check-In a Book");
+                        PrintInstruction("Enter a Book Name to Check-In");
+                        ReadNonNullInput();
+
+                        Book? checkedInBook = CheckInBook(Input!);
+                        if (checkedInBook is not null) PrintSuccess($"Book: {Input} Checked-In Successfully");
+
+                        break;
                     case 6: Console.Clear(); PrintBooks(); break;
                     case 7: Exit = true; break;
                     default: PrintError("Select a Valid Menu Option", true); break;
